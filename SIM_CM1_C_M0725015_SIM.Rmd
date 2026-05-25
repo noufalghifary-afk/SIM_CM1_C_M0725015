@@ -1,0 +1,252 @@
+---
+title: "Analisis Pengaruh Karakteristik Film terhadap Frekuensi Penyewaan Menggunakan Sakila Database"
+author: "Noufal Ibnu Ghifary - M0725015"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: cosmo
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+---
+
+<style>
+body{
+  font-family: "Segoe UI";
+  line-height:1.8;
+}
+h1{
+  color:#1f4e79;
+}
+h2{
+  color:#2e75b6;
+}
+table{
+  width:100%;
+}
+</style>
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Pendahuluan
+
+Basis data tidak hanya berfungsi sebagai tempat penyimpanan informasi, tetapi juga dapat dimanfaatkan untuk memperoleh insight yang mendukung pengambilan keputusan. Pada tugas ini digunakan Sakila Database, yaitu basis data simulasi penyewaan film yang menyediakan berbagai informasi terkait film, pelanggan, dan transaksi penyewaan. Dengan memanfaatkan data tersebut, analisis dapat dilakukan untuk memahami faktor-faktor yang berhubungan dengan tingkat penyewaan film.
+
+Analisis pertama berfokus pada hubungan antara durasi film dan frekuensi penyewaan. Secara umum, durasi film dapat memengaruhi preferensi penonton karena sebagian pelanggan mungkin lebih menyukai film yang singkat, sementara yang lain lebih tertarik pada film berdurasi panjang. Oleh karena itu, dilakukan analisis korelasi dan regresi linear untuk mengetahui apakah durasi film memiliki hubungan dengan jumlah penyewaan.
+
+Analisis kedua berfokus pada pengaruh rating film terhadap frekuensi penyewaan. Rating film seperti G, PG, PG-13, R, dan NC-17 menunjukkan klasifikasi usia penonton yang berbeda. Perbedaan klasifikasi tersebut diduga dapat memengaruhi jumlah pelanggan yang tertarik untuk menyewa film. Untuk menguji hal tersebut, dilakukan visualisasi data dan analisis statistik menggunakan ANOVA guna mengetahui apakah terdapat perbedaan frekuensi penyewaan berdasarkan rating film.
+
+## Dataset dan Insight
+
+Dataset yang digunakan dalam analisis ini adalah Sakila Database, yaitu basis data simulasi penyewaan film yang disediakan oleh MySQL. Database ini berisi berbagai informasi terkait film, pelanggan, inventaris, serta transaksi penyewaan yang memungkinkan dilakukan analisis terhadap faktor-faktor yang berkaitan dengan frekuensi penyewaan film.
+
+Pada analisis ini digunakan data film dan data transaksi penyewaan untuk memperoleh informasi mengenai karakteristik film serta jumlah penyewaannya. Variabel yang digunakan meliputi:
+
+| Variabel       | Keterangan                     |
+| -------------- | ------------------------------ |
+| `length`       | Durasi film (menit)            |
+| `rating`       | Klasifikasi usia penonton film |
+| `total_rental` | Jumlah penyewaan film          |
+| `title`        | Judul film                     |
+
+Berdasarkan data tersebut, dilakukan analisis terhadap dua insight utama:
+
+1. Hubungan antara durasi film dan frekuensi penyewaan, untuk mengetahui apakah panjang durasi film memiliki hubungan dengan jumlah penyewaan yang dilakukan pelanggan.
+2. Pengaruh rating film terhadap frekuensi penyewaan, untuk mengetahui apakah terdapat perbedaan jumlah penyewaan berdasarkan kategori rating film (G, PG, PG-13, R, dan NC-17).
+
+Melalui kedua analisis tersebut, diharapkan dapat diperoleh pemahaman mengenai karakteristik film yang berkaitan dengan tingkat penyewaan pada database Sakila.
+
+### Insight 1: Hubungan Durasi Film dan Frekuensi Penyewaan
+
+#### Query SQL
+
+Untuk menganalisis hubungan antara durasi film dan frekuensi penyewaan, diperlukan data mengenai durasi setiap film serta jumlah penyewaan yang dilakukan pelanggan. Data tersebut diperoleh dengan menggabungkan tabel film, inventory, dan rental. Tabel film digunakan untuk memperoleh informasi durasi film (length), sedangkan tabel inventory dan rental digunakan untuk menghitung jumlah penyewaan masing-masing film.
+
+USE sakila;
+SELECT
+    f.film_id,
+    f.title,
+    f.length,
+    COUNT(r.rental_id) AS total_rental
+FROM film f
+LEFT JOIN inventory i
+    ON f.film_id = i.film_id
+LEFT JOIN rental r
+    ON i.inventory_id = r.inventory_id
+GROUP BY
+    f.film_id,
+    f.title,
+    f.length;
+
+Query di atas digunakan untuk menghasilkan dataset yang berisi identitas film, judul film, durasi film dalam menit, serta total penyewaan yang terjadi pada setiap film. Fungsi COUNT(r.rental_id) digunakan untuk menghitung jumlah transaksi penyewaan, sedangkan GROUP BY digunakan agar hasil perhitungan dilakukan untuk setiap film secara terpisah. Hasil query menghasilkan 1000 baris data yang merepresentasikan seluruh film yang tersedia pada database Sakila.
+
+#### Load Data
+
+Data hasil query kemudian diekspor ke format CSV dan diimpor ke dalam R untuk dilakukan analisis statistik dan visualisasi.
+
+```{r}
+data <- read.csv("film_rental_length.csv")
+head(data)
+summary(data)
+```
+
+Fungsi read.csv() digunakan untuk membaca file CSV yang telah diekspor dari MySQL. Selanjutnya, fungsi head() digunakan untuk menampilkan beberapa baris pertama dataset guna memastikan data berhasil diimpor dengan benar, sedangkan summary() digunakan untuk melihat ringkasan statistik dari setiap variabel.
+
+#### Visualisasi Scatter Plot
+
+Visualisasi dilakukan menggunakan scatter plot untuk melihat pola hubungan antara durasi film dan jumlah penyewaan.
+
+```{r visualisasi, message=FALSE}
+library(ggplot2)
+
+ggplot(data,
+       aes(x = length,
+           y = total_rental)) +
+  geom_point() +
+  geom_smooth(method = "lm", se = TRUE) +
+  labs(
+    title = "Hubungan Durasi Film dan Frekuensi Penyewaan",
+    x = "Durasi Film (menit)",
+    y = "Jumlah Rental"
+  )
+```
+
+Scatter plot menunjukkan persebaran data antara durasi film dan jumlah penyewaan. Setiap titik merepresentasikan satu film. Garis regresi linear ditambahkan untuk membantu mengidentifikasi kecenderungan hubungan antara kedua variabel. Berdasarkan grafik yang diperoleh, titik-titik data tersebar secara acak tanpa membentuk pola yang jelas. Selain itu, garis regresi terlihat hampir datar sehingga mengindikasikan bahwa perubahan durasi film tidak diikuti perubahan jumlah penyewaan secara konsisten. Secara visual, hubungan antara kedua variabel tampak sangat lemah.
+
+### Analisis Statistik
+
+#### Korelasi Pearson
+
+Untuk mengukur kekuatan hubungan antara durasi film dan frekuensi penyewaan, digunakan uji korelasi Pearson.
+
+```{r korelasi pearson}
+cor.test(
+  data$length,
+  data$total_rental
+)
+```
+Fungsi cor.test() digunakan untuk menghitung koefisien korelasi Pearson sekaligus menguji signifikansi hubungan antara variabel durasi film dan jumlah penyewaan.
+
+Hasil analisis menunjukkan nilai koefisien korelasi sebesar r = -0.0163 dengan p-value = 0.6073.
+
+Nilai koefisien korelasi yang sangat dekat dengan nol menunjukkan bahwa hubungan antara durasi film dan frekuensi penyewaan hampir tidak ada. Selain itu, nilai p-value yang lebih besar dari 0.05 menunjukkan bahwa hubungan tersebut tidak signifikan secara statistik. Dengan demikian, tidak terdapat bukti yang cukup untuk menyatakan bahwa durasi film berhubungan dengan jumlah penyewaan pada database Sakila.
+
+#### Regresi Linear
+
+Untuk mengetahui pengaruh durasi film terhadap frekuensi penyewaan, dilakukan analisis regresi linear sederhana.
+
+```{r}
+model <- lm(
+  total_rental ~ length,
+  data = data
+)
+summary(model)
+```
+Fungsi lm() digunakan untuk membangun model regresi linear sederhana dengan jumlah penyewaan sebagai variabel dependen dan durasi film sebagai variabel independen. Fungsi summary() digunakan untuk menampilkan hasil estimasi model beserta ukuran signifikansinya.
+
+Berdasarkan hasil regresi diperoleh persamaan:
+
+$$
+\hat{Y} = 16.3849 - 0.00296X
+$$
+Persamaan tersebut menunjukkan bahwa setiap kenaikan durasi film sebesar satu menit diperkirakan menurunkan jumlah penyewaan sebesar 0.00296 kali. Namun, nilai koefisien tersebut sangat kecil dan tidak signifikan secara statistik.
+
+Nilai koefisien determinasi (R² = 0.0002647) menunjukkan bahwa durasi film hanya mampu menjelaskan sekitar 0.026% variasi jumlah penyewaan. Dengan kata lain, hampir seluruh variasi frekuensi penyewaan dipengaruhi oleh faktor lain di luar durasi film.
+
+### Kesimpulan Insight 1
+
+Berdasarkan hasil visualisasi, analisis korelasi Pearson, dan regresi linear sederhana, dapat disimpulkan bahwa durasi film tidak memiliki hubungan yang signifikan dengan frekuensi penyewaan pada database Sakila. Film dengan durasi yang lebih panjang tidak selalu lebih sering maupun lebih jarang disewa dibandingkan film berdurasi pendek. Oleh karena itu, durasi film bukan merupakan faktor utama yang memengaruhi tingkat penyewaan film dalam dataset yang dianalisis.
+
+### Insight 2: Pengaruh Rating Film terhadap Frekuensi Penyewaan
+
+Untuk menganalisis pengaruh rating film terhadap frekuensi penyewaan, diperlukan informasi mengenai kategori rating setiap film dan jumlah penyewaannya. Data diperoleh dengan menggabungkan tabel film, inventory, dan rental. Tabel film digunakan untuk memperoleh informasi rating film, sedangkan tabel inventory dan rental digunakan untuk menghitung total penyewaan setiap film.
+
+USE sakila;
+SELECT
+    f.film_id,
+    f.title,
+    f.rating,
+    COUNT(r.rental_id) AS total_rental
+FROM film f
+LEFT JOIN inventory i
+    ON f.film_id = i.film_id
+LEFT JOIN rental r
+    ON i.inventory_id = r.inventory_id
+GROUP BY
+    f.film_id,
+    f.title,
+    f.rating;
+    
+Query di atas menghasilkan dataset yang berisi identitas film, judul film, kategori rating, serta jumlah penyewaan masing-masing film. Fungsi COUNT() digunakan untuk menghitung total transaksi penyewaan yang terjadi pada setiap film. Hasil query kemudian diekspor ke format CSV dan digunakan sebagai data masukan pada proses analisis menggunakan R.
+  
+#### Load Data
+
+Data hasil query diimpor ke dalam R untuk dilakukan visualisasi dan analisis statistik.
+
+```{r}
+rating_data <- read.csv("rating_rental.csv")
+head(rating_data)
+summary(rating_data)
+```
+
+Fungsi read.csv() digunakan untuk membaca data yang telah diekspor dari MySQL. Fungsi head() digunakan untuk melihat beberapa observasi pertama, sedangkan str() digunakan untuk memastikan struktur data dan tipe data setiap variabel telah sesuai sebelum dilakukan analisis.
+
+#### Visualisasi Boxplot
+
+Visualisasi dilakukan menggunakan boxplot untuk melihat distribusi jumlah penyewaan pada setiap kategori rating film.
+
+```{r}
+library(ggplot2)
+
+ggplot(rating_data,
+       aes(x = rating,
+           y = total_rental)) +
+  geom_boxplot() +
+  labs(
+    title = "Distribusi Jumlah Rental Berdasarkan Rating Film",
+    x = "Rating Film",
+    y = "Jumlah Rental"
+  )
+```
+
+Boxplot digunakan untuk membandingkan distribusi jumlah penyewaan antar kelompok rating film. Setiap kotak menunjukkan nilai kuartil, median, dan penyebaran data pada masing-masing kategori rating.
+
+Berdasarkan visualisasi yang diperoleh, distribusi jumlah penyewaan pada kategori G, PG, PG-13, R, dan NC-17 terlihat relatif mirip. Tidak tampak adanya perbedaan yang mencolok pada nilai median maupun rentang penyebaran data antar kelompok rating. Temuan visual ini mengindikasikan bahwa rating film kemungkinan tidak memberikan pengaruh yang besar terhadap frekuensi penyewaan.
+
+### Analisis Statistik
+
+#### ANOVA
+
+Untuk menguji apakah terdapat perbedaan rata-rata jumlah penyewaan berdasarkan rating film, digunakan metode One-Way ANOVA.
+
+```{r}
+anova_model <- aov(total_rental ~ rating,
+                   data = rating_data)
+summary(anova_model)
+```
+Fungsi aov() digunakan untuk membangun model ANOVA satu arah dengan variabel rating sebagai faktor dan total_rental sebagai variabel respon. Fungsi summary() digunakan untuk menampilkan nilai statistik F dan p-value yang menjadi dasar pengambilan keputusan.
+
+H₀ : Tidak terdapat perbedaan rata-rata frekuensi penyewaan antar kategori rating film.
+
+H₁ : Terdapat setidaknya satu kategori rating film yang memiliki rata-rata frekuensi penyewaan berbeda.
+
+Hasil ANOVA menunjukkan nilai statistik F sebesar 0.608 dengan p-value sebesar 0.657.
+
+Karena nilai p-value lebih besar dari tingkat signifikansi 5% (0.05), maka gagal menolak hipotesis nol (H₀). Dengan demikian, tidak terdapat bukti yang cukup untuk menyatakan bahwa rata-rata frekuensi penyewaan berbeda secara signifikan berdasarkan kategori rating film.
+
+Hasil ini menunjukkan bahwa klasifikasi rating film seperti G, PG, PG-13, R, dan NC-17 tidak memiliki pengaruh yang signifikan terhadap jumlah penyewaan dalam database Sakila. Faktor-faktor lain di luar rating kemungkinan lebih berperan dalam memengaruhi keputusan pelanggan untuk menyewa suatu film.
+
+### Kesimpulan Insight 2
+
+Berdasarkan hasil visualisasi boxplot dan pengujian statistik menggunakan One-Way ANOVA, dapat disimpulkan bahwa rating film tidak memberikan pengaruh yang signifikan terhadap frekuensi penyewaan film pada database Sakila. Distribusi jumlah penyewaan pada berbagai kategori rating cenderung serupa dan tidak menunjukkan perbedaan rata-rata yang bermakna secara statistik. Oleh karena itu, rating film bukan merupakan faktor utama yang menentukan tingkat penyewaan film dalam dataset yang dianalisis.
+
+### Kesimpulan Keseluruhan
+
+Berdasarkan analisis yang telah dilakukan menggunakan data pada Sakila Database, diperoleh dua temuan utama terkait faktor-faktor yang berhubungan dengan frekuensi penyewaan film. Analisis pertama menunjukkan bahwa durasi film tidak memiliki hubungan yang signifikan dengan jumlah penyewaan. Hal ini ditunjukkan oleh nilai koefisien korelasi Pearson sebesar -0.0163 dengan p-value sebesar 0.6073, yang mengindikasikan bahwa perubahan durasi film tidak berkaitan secara signifikan dengan frekuensi penyewaan.
+
+Selanjutnya, analisis terhadap pengaruh rating film menggunakan metode One-Way ANOVA juga menunjukkan hasil yang tidak signifikan. Nilai p-value sebesar 0.657 menunjukkan bahwa tidak terdapat perbedaan rata-rata jumlah penyewaan yang signifikan antara film dengan rating G, PG, PG-13, R, maupun NC-17. Dengan demikian, rating film tidak dapat dianggap sebagai faktor utama yang memengaruhi frekuensi penyewaan dalam dataset yang dianalisis.
+
+Secara keseluruhan, hasil penelitian menunjukkan bahwa karakteristik film yang dianalisis, yaitu durasi dan rating, belum mampu menjelaskan variasi frekuensi penyewaan film pada database Sakila. Temuan ini mengindikasikan bahwa keputusan pelanggan dalam menyewa film kemungkinan lebih dipengaruhi oleh faktor lain, seperti kategori film, popularitas judul, aktor yang terlibat, atau preferensi pelanggan yang tidak tercakup dalam analisis ini. Oleh karena itu, penelitian selanjutnya dapat mempertimbangkan variabel tambahan untuk memperoleh pemahaman yang lebih mendalam mengenai faktor-faktor yang memengaruhi tingkat penyewaan film.
